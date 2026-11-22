@@ -1,0 +1,10 @@
+import fs from 'fs';
+import { createRequire } from 'module';
+import Module from 'manifold-3d';
+const require = createRequire(import.meta.url);
+const E = require('../dist/engine.js');
+const wasm = await Module(); wasm.setup();
+const j = JSON.parse(fs.readFileSync('test/from_app.lsp', 'utf8') ? '{}' : '{}');
+const r = E.runLisp(fs.readFileSync('test/from_app.lsp', 'utf8'));
+const ev = E.evaluateModel(E.canonicalize(r.model), E.ManifoldBackend(wasm));
+console.log('JS manifold: V', ev.volume.toFixed(1), 'genus', ev.genus, 'lumps', ev.lumps, 'bbox', ev.bbox);

@@ -1,0 +1,226 @@
+<title>Rzutnik</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Saira+Semi+Condensed:wght@500;600;700&display=swap">
+<style>/*__STYLE__*/</style>
+
+<div class="app" id="app" data-target="acad">
+  <header class="block" aria-label="Tabliczka projektu">
+    <div class="cell brand">
+      <span class="lbl">Aplikacja</span>
+      <h1>Rzutnik <i>CAD</i></h1>
+      <span class="sub">zdjęcie rysunku → skrypt bryły 3D</span>
+    </div>
+    <div class="cell">
+      <label class="lbl" for="mname">Nazwa pliku</label>
+      <input id="mname" class="name" spellcheck="false" autocomplete="off" value="" placeholder="nazwa_pliku">
+    </div>
+    <div class="cell">
+      <span class="lbl" id="tgt-lbl">Program docelowy</span>
+      <div class="seg" role="radiogroup" aria-labelledby="tgt-lbl">
+        <button type="button" role="radio" aria-checked="true" data-t="acad" id="t-acad">AutoCAD <small>.lsp</small></button>
+        <button type="button" role="radio" aria-checked="false" data-t="fusion" id="t-fusion">Fusion <small>.py</small></button>
+      </div>
+    </div>
+    <div class="cell"><span class="lbl">Jedn.</span><b>mm</b></div>
+    <div class="cell"><span class="lbl">Silnik brył</span><b id="engine">…</b></div>
+    <div class="cell"><span class="lbl">Stan</span><b id="status" aria-live="polite">Uruchamianie…</b></div>
+  </header>
+
+  <main class="grid">
+    <div class="col col-in">
+      <section class="card c-draw" aria-labelledby="h-draw">
+        <header><h2 id="h-draw"><span class="no">01</span>Rysunek</h2><span class="tiny" id="img-limit"></span></header>
+        <div class="pad stack">
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Dodaj zdjęcie rysunku">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="15" rx="1"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8.5" r="1.5"/></svg>
+            <strong>Dodaj zdjęcie rysunku</strong>
+            <span class="small muted">Przeciągnij plik, kliknij albo wklej ze schowka. JPG, PNG, WebP.</span>
+          </div>
+          <input type="file" id="file-img" accept="image/*" multiple hidden>
+          <div class="thumbs" id="thumbs" hidden></div>
+          <label class="fl" for="notes">Uwagi do rysunku (opcjonalnie)
+            <textarea id="notes" rows="3" placeholder="np. grubość ścianki 5 mm, otwory przelotowe, rzutowanie europejskie"></textarea>
+          </label>
+          <label class="fl" for="tier">Dokładność analizy
+            <select id="tier">
+              <option value="complex">Najwyższa (wolniej)</option>
+              <option value="default">Standardowa</option>
+              <option value="quick">Szybka (proste szkice)</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="tiles" checked><span>Odczyt drobnych wymiarów: przy dużym zdjęciu wysyłaj też powiększone ćwiartki</span></label>
+          <label class="check"><input type="checkbox" id="ana-compare" checked><span>Po zbudowaniu porównaj model z rysunkiem i popraw różnice (dokładniej, ok. 1–3 min dłużej)</span></label>
+          <button class="btn primary wide" id="go" type="button">Dodaj rysunek, aby wygenerować skrypt</button>
+          <div class="progress" id="prog" hidden>
+            <ol class="stages" id="stages" aria-label="Etapy analizy">
+              <li data-s="1"><b>1</b>Odczyt i model</li>
+              <li data-s="2"><b>2</b>Porównanie z rysunkiem</li>
+            </ol>
+            <div class="row" style="justify-content:space-between"><b id="prog-t" class="small">Claude analizuje rysunek…</b><span class="tiny"><span id="prog-n"></span> <span id="prog-s">0:00</span></span></div>
+            <div class="bar"></div>
+            <div class="row" style="justify-content:space-between"><span class="tiny" id="prog-h">Każdy etap trwa zwykle 1–3 minuty.</span><button class="btn sm" id="stop" type="button">Zatrzymaj</button></div>
+          </div>
+          <div class="note" id="ai-note" hidden></div>
+          <div class="divider"></div>
+          <div class="row">
+            <button class="btn sm" id="open-file" type="button">Otwórz .lsp / .json</button>
+            <button class="btn sm" id="paste-lisp" type="button">Wklej skrypt AutoLISP</button>
+            <button class="btn sm ghost" id="load-sample" type="button">Przykład</button>
+          </div>
+          <input type="file" id="file-src" accept=".lsp,.lisp,.txt,.json" hidden>
+          <details id="manual" class="small">
+            <summary class="muted" style="cursor:pointer">Model z innego czatu (JSON)</summary>
+            <div class="stack" style="margin-top:8px">
+              <span class="muted">Skopiuj polecenie, wklej je w czacie z Claude razem z rysunkiem, a odpowiedź wklej poniżej.</span>
+              <button class="btn sm" id="copy-prompt" type="button">Kopiuj polecenie dla Claude</button>
+              <textarea id="json-in" rows="4" spellcheck="false" placeholder='{"name": "...", "ops": [ ... ]}'></textarea>
+              <button class="btn sm" id="load-json" type="button">Wczytaj model z JSON</button>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card c-steps" aria-labelledby="h-steps">
+        <header><h2 id="h-steps"><span class="no">02</span>Kroki budowy</h2><span class="tiny" id="steps-count"></span></header>
+        <ol class="steps" id="steps"></ol>
+      </section>
+    </div>
+
+    <div class="col col-view">
+      <section class="viewer" id="viewer" aria-label="Podgląd bryły 3D">
+        <div class="vbar">
+          <div class="vgroup" role="group" aria-label="Widok">
+            <button type="button" data-v="iso">Izometria</button>
+            <button type="button" data-v="front">Przód</button>
+            <button type="button" data-v="top">Góra</button>
+            <button type="button" data-v="right">Prawy</button>
+            <button type="button" data-v="fit">Dopasuj</button>
+            <button type="button" id="ov-btn" hidden aria-pressed="false" title="Nałóż zdjęcie rysunku na podgląd, żeby porównać kształt">Nakładka</button>
+          </div>
+          <div class="dims" id="dims" title="Gabaryt bryły">—</div>
+        </div>
+        <img class="overlay" id="overlay" alt="" hidden>
+        <label class="ov-ctl" id="ov-ctl" hidden>Przezroczystość<input type="range" id="ov-op" min="10" max="90" value="45" aria-label="Przezroczystość nakładki"></label>
+        <div class="legend" id="legend"></div>
+        <div class="scrub">
+          <button class="iconbtn" id="play" type="button" aria-label="Odtwórz budowę krok po kroku"></button>
+          <button class="iconbtn" id="prev" type="button" aria-label="Poprzedni krok"></button>
+          <input type="range" id="slider" min="1" max="1" value="1" aria-label="Krok budowy">
+          <button class="iconbtn" id="next" type="button" aria-label="Następny krok"></button>
+          <div class="cap"><b id="step-n">—</b><span id="step-t"></span></div>
+        </div>
+        <div class="vmsg" id="vmsg" hidden><div></div></div>
+      </section>
+    </div>
+
+    <div class="col col-code">
+      <section class="card c-code" aria-labelledby="h-code">
+        <header>
+          <h2 id="h-code"><span class="no">03</span>Skrypt</h2>
+          <div class="codehead">
+            <span class="fname" id="fname">korpus.lsp</span>
+            <button class="btn sm primary" id="copy" type="button">Kopiuj</button>
+            <button class="btn sm" id="dl" type="button" hidden>Pobierz .zip</button>
+            <button class="btn sm" id="pdf" type="button" hidden title="Rysunek A4 w pionie: rzuty, wymiary gabarytowe, tabliczka">PDF A4</button>
+            <button class="btn sm acad-only" id="edit" type="button">Edytuj</button>
+          </div>
+        </header>
+        <div id="code-wrap">
+          <pre class="code" id="code" tabindex="0" aria-label="Kod skryptu"></pre>
+          <div class="blocked" id="code-blocked" hidden>Kod pojawi się, gdy model przeliczy się bez błędów.<br>Szczegóły w sekcji <b>Weryfikacja</b>.</div>
+          <div class="tiny" style="padding:6px 12px;border-top:1px solid var(--rule)"><span id="code-lines"></span> · <span class="acad-only">bez komentarzy — gotowe do wklejenia w wiersz poleceń</span><span class="fusion-only">szkice, wyciągnięcia, łączenia i zaokrąglenia na osi czasu (tryb parametryczny)</span></div>
+        </div>
+        <div id="edit-wrap" hidden>
+          <textarea class="editor" id="editor" spellcheck="false" aria-label="Edytor AutoLISP"></textarea>
+          <div class="pad row">
+            <button class="btn primary sm" id="apply" type="button">Przelicz z kodu</button>
+            <button class="btn sm" id="cancel" type="button">Anuluj</button>
+            <span class="tiny">Symulator AutoCAD przeliczy kod; skrypt Fusion i podgląd zaktualizują się same.</span>
+          </div>
+        </div>
+        <details class="howto acad-only">
+          <summary>Jak uruchomić w AutoCAD</summary>
+          <ol>
+            <li>Kliknij <b>Kopiuj</b>, przejdź do AutoCAD i wklej kod do wiersza poleceń (Ctrl+V), zatwierdź Enter.</li>
+            <li>Albo zapisz kod jako plik <code>.lsp</code> (jest też w paczce .zip) i wczytaj poleceniem <code>APPLOAD</code>.</li>
+            <li>Kontrola: <code>MASSPROP</code> pokaże objętość — porównaj z sekcją Weryfikacja.</li>
+          </ol>
+          <p class="tiny" style="margin:10px 0 4px"><b>Wyświetlanie:</b> skrypt od razu ustawia czysty widok bryły:</p>
+          <ul>
+            <li><code>SHOWHIST 1</code> — skrypt ukrywa linie historii bryły (kontury odjętych i dodanych elementów). Historia nadal jest zapisana (<code>SOLIDHIST 1</code>); żeby ją zobaczyć, wpisz <code>SHOWHIST</code> → <code>2</code>.</li>
+            <li><code>VSEDGES 0</code> — skrypt ukrywa krawędzie w stylu „Koncepcyjnym” (także linie między ściankami łuków złożonych z odcinków). Żeby wrócić do krawędzi, wpisz <code>VSEDGES</code> → <code>1</code>.</li>
+          </ul>
+        </details>
+        <details class="howto fusion-only">
+          <summary>Jak uruchomić w Fusion</summary>
+          <ol>
+            <li>W Fusion otwórz <b>Narzędzia → Skrypty i dodatki</b> (Shift+S), kliknij <b>+</b> i utwórz nowy skrypt <b>Python</b>.</li>
+            <li>Kliknij <b>Edytuj</b>, zastąp całą zawartość pliku <code>.py</code> skopiowanym kodem i zapisz.</li>
+            <li>Uruchom skrypt — powstanie nowy projekt z pełną historią. Na końcu okno pokaże objętość do porównania.</li>
+            <li>Paczka .zip zawiera gotowy folder skryptu (<code>.py</code> + <code>.manifest</code>) do skopiowania do katalogu skryptów Fusion.</li>
+            <li>Model jest budowany z osią Z w górę, jak w AutoCAD. Jeśli w Fusion leży na boku, ustaw w <b>Preferencjach → Ogólne → Domyślna orientacja modelowania: Z w górę</b>.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section class="card c-ver" aria-labelledby="h-ver">
+        <header><h2 id="h-ver"><span class="no">04</span>Weryfikacja</h2><span id="ver-pill"></span></header>
+        <div class="stats" id="stats"></div>
+        <ul class="msgs" id="msgs"></ul>
+        <div class="pad stack cmpbox" id="cmp-box" hidden style="border-top:1px solid var(--rule)"></div>
+        <div class="pad stack desc" id="desc" hidden style="border-top:1px solid var(--rule)"></div>
+        <div class="pad stack" id="refine" hidden style="border-top:1px solid var(--rule)">
+          <label class="fl" for="refine-notes"><span class="sect" style="margin:0">Popraw model</span>
+            <textarea id="refine-notes" rows="2" placeholder="np. otwory mają Ø20, płyta jest grubsza (20 mm), żebro po drugiej stronie"></textarea>
+          </label>
+          <span class="tiny" id="refine-hint"></span>
+          <div class="row">
+            <button class="btn sm" id="refine-go" type="button">Popraw z Claude</button>
+            <button class="btn sm" id="cmp-go" type="button" title="Render modelu w rzutach trafi do Claude razem z rysunkiem">Porównaj z rysunkiem</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="modal" id="rect" hidden role="dialog" aria-modal="true" aria-labelledby="rect-h">
+  <div class="mbox">
+    <header><h2 id="rect-h">Prostowanie zdjęcia</h2><button class="iconbtn" id="rect-x" type="button" aria-label="Zamknij"></button></header>
+    <p class="tiny" style="margin:0">Przeciągnij cztery narożniki na rogi arkusza rysunku (na zdjęciu ekranu — na rogi okna z rysunkiem). Aplikacja usunie perspektywę i przytnie obraz do arkusza.</p>
+    <div class="rect-stage" id="rect-stage"><canvas id="rect-cv" aria-label="Zdjęcie z narożnikami do przeciągnięcia"></canvas></div>
+    <div class="row">
+      <label class="fl" style="flex:1;min-width:160px">Proporcje wyniku
+        <select id="rect-ar">
+          <option value="auto">z perspektywy (automatycznie)</option>
+          <option value="a-l">arkusz A poziomo (√2 : 1)</option>
+          <option value="a-p">arkusz A pionowo (1 : √2)</option>
+          <option value="16-9">ekran 16 : 9</option>
+          <option value="16-10">ekran 16 : 10</option>
+        </select>
+      </label>
+      <label class="check" style="flex:1;min-width:160px"><input type="checkbox" id="rect-gray" checked><span>Skala szarości i wzmocnienie kontrastu</span></label>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <button class="btn sm" id="rect-auto" type="button">Wykryj arkusz</button>
+        <button class="btn sm" id="rect-reset" type="button">Narożniki na brzegi</button>
+        <button class="btn sm ghost" id="rect-orig" type="button" hidden>Przywróć oryginał</button>
+      </div>
+      <div class="row">
+        <button class="btn sm ghost" id="rect-cancel" type="button">Anuluj</button>
+        <button class="btn sm primary" id="rect-ok" type="button">Prostuj i zastąp</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>/*__ENGINE__*/</script>
+<script>/*__VIEWER__*/</script>
+<script type="application/octet-stream" id="mf-wasm">/*__WASM__*/</script>
+<script type="module">/*__MANIFOLD__*/</script>
+<script type="module">window.__mfDone = true;</script>
+<script>/*__APP__*/</script>

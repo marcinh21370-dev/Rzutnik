@@ -1,0 +1,8 @@
+node_modules/
+dist/engine.js
+dist/local.html
+pub/
+__pycache__/
+test/*.lsp
+test/*.py.out
+shots/

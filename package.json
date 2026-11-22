@@ -1,0 +1,15 @@
+{
+  "name": "rzutnik",
+  "version": "1.0.0",
+  "description": "Rzutnik CAD — zdjęcie rysunku technicznego → skrypt bryły 3D dla AutoCAD (AutoLISP) i Autodesk Fusion (Python)",
+  "private": true,
+  "scripts": {
+    "build": "node build-engine.js && node build-page.js",
+    "test": "node test/run4.mjs && node test/run6.mjs && node test/rectify.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.24.0",
+    "manifold-3d": "^3.3.2",
+    "three": "^0.128.0"
+  }
+}

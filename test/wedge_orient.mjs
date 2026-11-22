@@ -1,0 +1,30 @@
+import { createRequire } from 'module';
+import Module from 'manifold-3d';
+const require = createRequire(import.meta.url);
+const E = require('../dist/engine.js');
+const wasm = await Module(); wasm.setup();
+const { Manifold } = wasm;
+const fulls = [['-X','-Z'],['+X','-Z'],['-X','+Z'],['+X','+Z'],['-Y','-Z'],['+Y','-Z'],['-Y','+Z'],['+Y','+Z'],['-X','-Y'],['+X','-Y'],['-X','+Y'],['+X','+Y']];
+const p = [3, -7, 11], ext = [20, 12, 16];
+let bad = 0;
+for (const f of fulls) {
+  const n = E.normalizeModel({ ops: [{ op: 'wedge', id: 'w', p, l: ext[0], w: ext[1], h: ext[2], full: f }] });
+  const m = E.canonicalize(n.model);
+  const B = E.ManifoldBackend(wasm);
+  const ev = E.evaluateModel(m, B);
+  const G = ev.finals[0].G;
+  const inside = q => { const e = 0.05; const c = Manifold.cube([2*e,2*e,2*e]).translate([q[0]-e,q[1]-e,q[2]-e]); return G.intersect(c).volume() > 0.999 * 8*e*e*e; };
+  const outside = q => { const e = 0.05; const c = Manifold.cube([2*e,2*e,2*e]).translate([q[0]-e,q[1]-e,q[2]-e]); return G.intersect(c).volume() < 1e-9; };
+  const d = f.map(s => ({ ax: 'XYZ'.indexOf(s[1]), sg: s[0] === '-' ? -1 : 1 }));
+  const k = [0,1,2].find(a => a !== d[0].ax && a !== d[1].ax);
+  const lo = p, hi = p.map((v, i) => v + ext[i]);
+  const corner = (s0, s1) => { const q = [0,0,0]; q[k] = (lo[k] + hi[k]) / 2;
+    q[d[0].ax] = s0 < 0 ? lo[d[0].ax] + 0.3 : hi[d[0].ax] - 0.3; q[d[1].ax] = s1 < 0 ? lo[d[1].ax] + 0.3 : hi[d[1].ax] - 0.3; return q; };
+  const rightAngle = corner(d[0].sg, d[1].sg), opposite = corner(-d[0].sg, -d[1].sg);
+  const bbOk = ev.bbox.every((v, i) => Math.abs(v - (i < 3 ? lo[i] : hi[i - 3])) < 1e-9);
+  const volOk = Math.abs(ev.volume - ext[0]*ext[1]*ext[2]/2) < 1e-6;
+  const ok = inside(rightAngle) && outside(opposite) && bbOk && volOk;
+  if (!ok) bad++;
+  console.log(f.join(','), ok ? 'OK' : 'BLAD', 'ops:', m.ops.map(o => o.op === 'rotate' ? `rot${o.axis}${o.angle}` : `${o.op} L${o.l} W${o.w} H${o.h}`).join(' + '));
+}
+console.log(bad ? 'BLEDY: ' + bad : 'wszystkie 12 orientacji poprawne');

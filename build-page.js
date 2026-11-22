@@ -1,0 +1,32 @@
+const fs = require('fs');
+const path = require('path');
+const R = p => fs.readFileSync(path.join(__dirname, p), 'utf8');
+require('./build-engine.js');
+const guard = (name, s) => {
+  if (/<\/script/i.test(s)) { console.log('escaping </script in', name); s = s.replace(/<\/script/gi, '<\\/script'); }
+  if (/<!--/.test(s)) console.log('WARN: <!-- in', name);
+  return s;
+};
+let html = R('src/index.html');
+const wasm = fs.readFileSync(path.join(__dirname, 'node_modules/manifold-3d/manifold.wasm')).toString('base64');
+let mf = R('node_modules/manifold-3d/manifold.js');
+if (!/export default Module;/.test(mf)) throw new Error('manifold.js: brak export default');
+mf = mf.replace(/export default Module;/, 'window.__manifoldFactory = Module;');
+const parts = {
+  '/*__STYLE__*/': R('src/style.css'),
+  '/*__ENGINE__*/': guard('engine', R('dist/engine.js')),
+  '/*__VIEWER__*/': guard('viewer', R('src/viewer.js')),
+  '/*__WASM__*/': wasm,
+  '/*__MANIFOLD__*/': guard('manifold', mf),
+  '/*__APP__*/': guard('app', R('src/app.js')),
+};
+for (const [k, v] of Object.entries(parts)) {
+  if (!html.includes(k)) throw new Error('brak znacznika ' + k);
+  html = html.split(k).join(v);
+}
+fs.writeFileSync(path.join(__dirname, 'dist/rzutnik.html'), html);
+const skeleton = `<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>${html}</body></html>`;
+fs.writeFileSync(path.join(__dirname, 'dist/local.html'), skeleton);
+fs.mkdirSync(path.join(__dirname, 'pub'), { recursive: true });
+fs.writeFileSync(path.join(__dirname, 'pub/index.html'), skeleton); // publikowany plik = testowany plik
+console.log('rzutnik.html', (html.length / 1024).toFixed(0), 'KB');
