@@ -6,3 +6,10 @@ __pycache__/
 test/*.lsp
 test/*.py.out
 shots/
+test/arcs.py
+test/bracket.py
+test/flansza.py
+test/wedges.py
+test/m104_*.py
+test/gen.py
+test/mixed.py
