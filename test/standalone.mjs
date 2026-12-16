@@ -8,9 +8,9 @@ import { createRequire } from 'node:module';
 const root = new URL('..', import.meta.url).pathname;
 
 // 2) strona w przeglądarce
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, s) => {
-  try { const f = join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); s.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); s.end(readFileSync(f)); }
+  try { const f = join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); const b = readFileSync(f); s.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); s.end(b); }
   catch (e) { s.writeHead(404); s.end(); }
 }).listen(0);
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -38,4 +38,12 @@ try {
   const code = await pg.evaluate(async () => { const s = await window.claude.use('sample'); try { await s('hej', {}); } catch (e) { return e.code; } });
   assert.equal(code, 'bad_key');
   console.log('zamiennik Claude OK');
+  // publikowana strona (pub/) musi dać się zainstalować jako aplikacja
+  const pw = await br.newPage();
+  await pw.goto(`http://localhost:${srv.address().port}/pub/`);
+  await pw.evaluate(() => navigator.serviceWorker.ready);
+  const cdp = await pw.context().newCDPSession(pw);
+  const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+  assert.deepEqual(installabilityErrors, []);
+  console.log('instalacja (PWA) OK');
 } finally { await br.close(); srv.close(); }

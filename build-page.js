@@ -26,8 +26,9 @@ for (const [k, v] of Object.entries(parts)) {
   html = html.split(k).join(v);
 }
 fs.writeFileSync(path.join(__dirname, 'dist/rzutnik.html'), html);
-const skeleton = `<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>${html}</body></html>`;
+const skeleton = `<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rzutnik</title><link rel=manifest href=manifest.webmanifest><meta name=theme-color content="#B42A22"><link rel=icon type=image/png href=icon-192.png><link rel=apple-touch-icon href=apple-touch-icon.png><meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content=Rzutnik><script>if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});</script><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>${html}</body></html>`;
 fs.writeFileSync(path.join(__dirname, 'dist/local.html'), skeleton);
 fs.mkdirSync(path.join(__dirname, 'pub'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'pub/index.html'), skeleton); // publikowany plik = testowany plik
+for (const f of fs.readdirSync(path.join(__dirname, 'src/pwa'))) fs.copyFileSync(path.join(__dirname, 'src/pwa', f), path.join(__dirname, 'pub', f)); // manifest, ikony, service worker → instalowalna aplikacja
 console.log('rzutnik.html', (html.length / 1024).toFixed(0), 'KB');
