@@ -18,6 +18,7 @@ const parts = {
   '/*__VIEWER__*/': guard('viewer', R('src/viewer.js')),
   '/*__WASM__*/': wasm,
   '/*__MANIFOLD__*/': guard('manifold', mf),
+  '/*__SHIM__*/': guard('shim', R('src/claude-shim.js')),
   '/*__APP__*/': guard('app', R('src/app.js')),
 };
 for (const [k, v] of Object.entries(parts)) {
