@@ -863,6 +863,7 @@
     prompt_too_large: 'Zapytanie jest za duże. Usuń część obrazów albo skróć uwagi.',
     invalid_request: 'Nieprawidłowe zapytanie do Claude.',
     upstream_error: 'Chwilowy problem z połączeniem z Claude. Spróbuj ponownie.',
+    bad_key: 'Klucz API Anthropic jest nieprawidłowy lub nie ma dostępu. Kliknij „Klucz API” w prawym dolnym rogu i wpisz go ponownie.',
   };
 
   async function initClaude() {
