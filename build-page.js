@@ -14,6 +14,7 @@ if (!/export default Module;/.test(mf)) throw new Error('manifold.js: brak expor
 mf = mf.replace(/export default Module;/, 'window.__manifoldFactory = Module;');
 const parts = {
   '/*__STYLE__*/': R('src/style.css'),
+  '/*__THREE__*/': guard('three', R('node_modules/three/build/three.min.js')), // wbudowane: podgląd 3D działa offline
   '/*__ENGINE__*/': guard('engine', R('dist/engine.js')),
   '/*__VIEWER__*/': guard('viewer', R('src/viewer.js')),
   '/*__WASM__*/': wasm,

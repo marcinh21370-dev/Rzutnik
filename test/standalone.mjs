@@ -26,6 +26,7 @@ try {
   await pg.waitForFunction(() => !document.querySelector('#code').hidden);
   assert.match(await pg.textContent('#code'), /_\.BOX/);
   assert.deepEqual(errs, []);
+  assert.ok(await pg.evaluate(() => !!window.THREE && !!document.querySelector('#viewer canvas')), 'podgląd 3D (three.js wbudowane)');
   console.log('strona OK:', await pg.textContent('#dims'));
   // zamiennik window.claude: strumień SSE z podstawionego API
   await pg.route('https://api.anthropic.com/v1/messages', rt => rt.fulfill({ status: 200, contentType: 'text/event-stream', body:
