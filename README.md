@@ -34,4 +34,6 @@ Testy porównujące skrypty `.lsp` używają symulatora `lsp_check.py` (zmienna 
 
 Analiza zdjęć przez Claude działa w artefakcie claude.ai (wbudowane `window.claude`) oraz poza nim — wtedy `src/claude-shim.js` woła Anthropic Messages API z **Twoim kluczem API** (pytanie przy pierwszej analizie, przycisk „Klucz API” w prawym dolnym rogu; klucz zostaje tylko w `localStorage` przeglądarki, koszt idzie na Twoje konto Anthropic). Model wg ustawienia: szybki → `claude-haiku-5-5`, domyślny → `claude-sonnet-5-5`, dokładny → `claude-opus-5-5`. Bez klucza działa podgląd, import `.lsp`/`.json` i generowanie skryptów.
 
-Wersja samodzielna: `dist/local.html` (pełna strona) — otwórz przez dowolny serwer HTTP, np. `python3 -m http.server` i `http://localhost:8000/dist/local.html`.
+Aplikacja online: **https://marcinh21370-dev.github.io/Rzutnik/** — publikowana automatycznie (GitHub Actions → Pages) po każdym scaleniu do `main`.
+
+Wersja samodzielna lokalnie: `dist/local.html` (pełna strona) — otwórz przez dowolny serwer HTTP, np. `python3 -m http.server` i `http://localhost:8000/dist/local.html`.
